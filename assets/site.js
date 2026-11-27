@@ -59,13 +59,14 @@
     var room = viz.querySelector('.viz-room'), panel = viz.querySelector('.viz-panel'), range = viz.querySelector('.viz-range'), name = viz.querySelector('#vizName');
     function reveal() { room.style.setProperty('--reveal', range.value + '%'); room.style.setProperty('--reveal-n', (range.value / 100).toFixed(3)); }
     range.addEventListener('input', reveal); reveal();
+    var photo = viz.querySelector('#vizPhoto'), pname = viz.querySelector('#vizPhotoName');
     $$('.sw', viz).forEach(function (sw) {
       sw.addEventListener('click', function () {
         $$('.sw', viz).forEach(function (x) { x.setAttribute('aria-pressed', x === sw ? 'true' : 'false'); });
-        panel.style.backgroundColor = sw.dataset.color;
-        panel.style.backgroundImage = "url('" + sw.dataset.img + "')";
-        panel.classList.toggle('fluted', sw.dataset.fluted === '1');
+        panel.style.background = sw.dataset.bg;
         if (name) name.textContent = sw.dataset.name;
+        if (photo) { photo.parentNode.classList.remove('missing'); photo.src = sw.dataset.img; photo.alt = sw.dataset.name + ' wall panels installed'; }
+        if (pname) pname.textContent = sw.dataset.name;
         if (+range.value < 30) { range.value = 70; reveal(); }
       });
     });
@@ -101,14 +102,14 @@
     var a = stops[i - 1], b = stops[i], t = Math.max(0, Math.min(1, (p - a[0]) / ((b[0] - a[0]) || 1)));
     return mix(a[1], b[1], smooth(t));
   }
-  var T = [0, 0.08, 0.27, 0.42, 0.62, 0.77, 0.93, 1];
+  var T = [0, 0.12, 0.3, 0.6, 0.74, 0.88, 1];
   function stops(c) { return T.map(function (x, i) { return [x, c[i]]; }); }
-  var SKY_T = stops(['#0A1430', '#0A1430', '#4B5C9A', '#2E9FD6', '#2E9FD6', '#3A2F6B', '#0A1430', '#0A1430']);
-  var SKY_B = stops(['#1C2C55', '#1C2C55', '#F4A78A', '#BEE9F7', '#BEE9F7', '#F28C52', '#1C2C55', '#1C2C55']);
-  var FAR = stops(['#0B1222', '#0B1222', '#3B4466', '#5E8A9A', '#5E8A9A', '#5A3F5C', '#0B1222', '#0B1222']);
-  var TREE = stops(['#050913', '#050913', '#1E2A3A', '#2F5D46', '#2F5D46', '#2A2234', '#050913', '#050913']);
-  var COVER = [[0, 100], [0.16, 100], [0.3, 0], [0.47, 0], [0.56, 62], [0.7, 62], [0.8, 100], [1, 100]];
-  var BLACK = [[0, 1], [0.3, 1], [0.4, 0], [0.64, 0], [0.72, 1], [1, 1]];
+  var SKY_T = stops(['#6F86C4', '#5BA9DC', '#2E9FD6', '#2E9FD6', '#3A2F6B', '#0A1430', '#0A1430']);
+  var SKY_B = stops(['#F6B08E', '#CDEBF6', '#BEE9F7', '#BEE9F7', '#F28C52', '#1C2C55', '#1C2C55']);
+  var FAR = stops(['#56607F', '#5E8A9A', '#5E8A9A', '#5E8A9A', '#5A3F5C', '#0B1222', '#0B1222']);
+  var TREE = stops(['#2A3445', '#2F5D46', '#2F5D46', '#2F5D46', '#2A2234', '#050913', '#050913']);
+  var COVER = [[0, 100], [0.06, 100], [0.22, 0], [0.4, 0], [0.48, 62], [0.62, 62], [0.72, 100], [1, 100]];
+  var BLACK = [[0, 0], [0.62, 0], [0.7, 1], [1, 1]];
 
   var last = -1;
   function render(force) {
@@ -118,14 +119,14 @@
     if (!force && Math.abs(p - last) < 0.0008) return;
     last = p;
     var es = root.lang === 'es', s = stage.style;
-    var night = pw(p, [[0, 1], [0.1, 1], [0.3, 0.25], [0.42, 0], [0.62, 0], [0.78, 0.45], [0.92, 1], [1, 1]]);
+    var night = pw(p, [[0, 0.15], [0.12, 0], [0.6, 0], [0.76, 0.45], [0.88, 1], [1, 1]]);
     var day = 1 - night;
     s.setProperty('--skyT', col(p, SKY_T)); s.setProperty('--skyB', col(p, SKY_B));
     s.setProperty('--far', col(p, FAR)); s.setProperty('--tree', col(p, TREE));
     s.setProperty('--stars', Math.max(0, Math.min(1, (night - 0.35) / 0.65)).toFixed(3));
-    s.setProperty('--moon', pw(p, [[0, 1], [0.12, 1], [0.2, 0], [0.84, 0], [0.92, 1], [1, 1]]).toFixed(3));
+    s.setProperty('--moon', pw(p, [[0, 0], [0.84, 0], [0.92, 1], [1, 1]]).toFixed(3));
     s.setProperty('--day', day.toFixed(3));
-    var t = (p - 0.14) / 0.66, inSky = t > 0 && t < 1, alt = inSky ? Math.sin(Math.PI * t) : 0, tc = Math.max(0, Math.min(1, t));
+    var t = (p + 0.05) / 0.79, inSky = t > 0 && t < 1, alt = inSky ? Math.sin(Math.PI * t) : 0, tc = Math.max(0, Math.min(1, t));
     s.setProperty('--sunX', (4 + 92 * tc).toFixed(2) + '%');
     s.setProperty('--sunY', (78 - 62 * alt).toFixed(2) + '%');
     s.setProperty('--sunO', inSky ? Math.min(1, Math.min(t, 1 - t) * 8).toFixed(3) : '0');
@@ -155,19 +156,19 @@
     s.setProperty('--frame', mix('#202226', '#2E3034', inLight));
     s.setProperty('--glow', (inLight * 0.25).toFixed(3));
 
-    var hours = pw(p, [[0, 23], [0.22, 30.5], [0.5, 38], [0.78, 43.75], [1, 47]]);
+    var hours = pw(p, [[0, 6.5], [0.22, 8.5], [0.45, 15], [0.72, 19.75], [0.9, 22], [1, 23]]);
     var mins = ((Math.round(hours * 12) * 5) % 1440 + 1440) % 1440, hh = Math.floor(mins / 60), mm = mins % 60;
     clock.textContent = (((hh + 11) % 12) + 1) + ':' + (mm < 10 ? '0' : '') + mm + (hh < 12 ? ' AM' : ' PM');
-    var solarMode = p > 0.55 && p < 0.7, moving = cover0 > 0.5 && cover0 < 99.5 && !solarMode, txt;
+    var solarMode = p > 0.46 && p < 0.62, moving = cover0 > 0.5 && cover0 < 99.5 && !solarMode, txt;
     if (cover0 >= 99.5) txt = es ? 'Persianas cerradas' : 'Shades closed';
     else if (cover0 <= 0.5) txt = es ? 'Persianas abiertas' : 'Shades open';
     else if (solarMode) txt = es ? 'Modo solar' : 'Solar mode';
-    else if (p < 0.3) txt = es ? 'Abriendo…' : 'Opening…';
+    else if (p < 0.35) txt = es ? 'Abriendo…' : 'Opening…';
     else txt = es ? 'Cerrando…' : 'Closing…';
     status.textContent = txt;
     s.setProperty('--led', moving ? '#95EBF9' : '#25A5CC');
 
-    var ph = p < 0.15 ? 0 : p < 0.42 ? 1 : p < 0.68 ? 2 : p < 0.88 ? 3 : 4;
+    var ph = p < 0.07 ? 0 : p < 0.32 ? 1 : p < 0.64 ? 2 : p < 0.84 ? 3 : 4;
     phases.forEach(function (el, i) { el.classList.toggle('on', i === ph); el.classList.toggle('past', i < ph); });
     dots.forEach(function (d, i) { d.classList.toggle('on', i <= ph); });
     if (hint) hint.style.opacity = ph === 0 ? '1' : '0';
